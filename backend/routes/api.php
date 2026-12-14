@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\Business\ProofTradeController;
 use App\Http\Controllers\Api\Business\ReviewController;
 use App\Http\Controllers\Api\Business\ListingPublishController;
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\DatabaseBackupController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\LogController;
 use App\Http\Controllers\Api\Master\BalanceAccountController;
@@ -74,7 +75,7 @@ Route::prefix('v1')->group(function () {
         Route::apiResource('recurring-entries', RecurringEntryController::class)->except(['show'])
             ->parameters(['recurring-entries' => 'recurringEntry']);
 
-        // Users: admins only (add, edit, set a password, turn off / on; never deleted, see UserController)
+        // Admins only: user management, and a downloaded copy of the database
         Route::middleware('admin')->group(function () {
             Route::apiResource('users', UserController::class)->only(['index', 'store', 'show', 'update']);
             Route::delete('users/{user}/sessions/{token}', [UserController::class, 'destroySession'])->whereNumber('token')->name('users.sessions.destroy');
@@ -82,6 +83,9 @@ Route::prefix('v1')->group(function () {
             Route::put('users/{user}/password', [UserController::class, 'updatePassword'])->middleware('throttle:10,1')->name('users.password');
             Route::post('users/{user}/deactivate', [UserController::class, 'deactivate'])->name('users.deactivate');
             Route::post('users/{user}/reactivate', [UserController::class, 'reactivate'])->name('users.reactivate');
+            // A fresh SQL dump of the whole database, saved by the browser
+            Route::get('admin/database/backup', [DatabaseBackupController::class, 'download'])
+                ->middleware('throttle:6,1')->name('admin.database.backup');
         });
 
         // Master File: the net worth overview, everyone's logs, and undo

@@ -59,6 +59,14 @@ years of these (the database is well under 1 MB a day).
 4. Run the after-deploy script, then `php artisan db:export --keep=2` and `php artisan backup:offsite`.
    The file appears in the bucket as `budget/budget_tracker_<date>.sql.gz.enc`.
 
+## A copy of the database on this PC (admins)
+
+Master File → **Backup** → **Download database** makes a fresh SQL dump and saves it through the
+browser (normally `budget_tracker.sql` in Downloads). It's the same export the nightly backup uses
+(`php artisan db:export`), so it's never older than the moment you click. Only admins can do this.
+The file holds every record, including password hashes: keep it somewhere safe, and don't email it
+or put it in a shared folder. The server deletes its copy once the download has been sent.
+
 ## Restoring
 
 1. Get the backup you want: from the Drive folder (or drive.google.com → Download), or from the R2

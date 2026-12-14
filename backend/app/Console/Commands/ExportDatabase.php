@@ -36,7 +36,7 @@ class ExportDatabase extends Command
         // Redirect stderr to stdout so we can capture errors
         exec("{$command} > \"{$filepath}\" 2>&1", $output, $exitCode);
 
-        if ($exitCode !== 0) {
+        if ($exitCode !== 0 || ! is_file($filepath) || filesize($filepath) === 0) {
             $this->error("Export failed (exit {$exitCode}). Check {$filepath} for mysqldump error output.");
             // Remove the bad file
             @unlink($filepath);

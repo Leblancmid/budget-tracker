@@ -33,6 +33,7 @@ const DailyExpensesReport = lazy(() => import('@/pages/reports/DailyExpensesRepo
 const BusinessReport      = lazy(() => import('@/pages/reports/BusinessReport'))
 const Logs                = lazy(() => import('@/pages/Logs'))
 const UndoHistory         = lazy(() => import('@/pages/master/UndoHistory'))
+const DatabaseBackup      = lazy(() => import('@/pages/master/Backup'))
 const Profile             = lazy(() => import('@/pages/account/Profile'))
 const Users               = lazy(() => import('@/pages/account/Users'))
 const UserDetail          = lazy(() => import('@/pages/account/UserDetail'))
@@ -83,6 +84,7 @@ export default function App() {
                   <Route element={<Guard admin />}>
                     <Route path="/users" element={<Users />} />
                     <Route path="/users/:id" element={<UserDetail />} />
+                    <Route path="/master/backup" element={<DatabaseBackup />} />
                   </Route>
 
                   <Route element={<Guard module="trading" />}>

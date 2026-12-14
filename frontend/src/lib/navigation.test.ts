@@ -86,4 +86,11 @@ describe('navigation', () => {
     expect(locate('/profile')).toMatchObject({ title: 'Profile', section: { id: 'account' } })
     expect(locate('/users')).toMatchObject({ title: 'Users', section: { id: 'account' } })
   })
+
+  it('shows Backup in the Master File only to admins', () => {
+    const master = (user: Parameters<typeof can>[0]) => forUser(user).find((s) => s.id === 'master')
+    expect(master({ role: 'admin' })?.tabs.map((t) => t.label)).toContain('Backup')
+    expect(master({ role: 'daily_only', modules: ['daily', 'master'] })?.tabs.map((t) => t.label)).not.toContain('Backup')
+    expect(locate('/master/backup')).toMatchObject({ title: 'Backup', section: { id: 'master' } })
+  })
 })

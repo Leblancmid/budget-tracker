@@ -108,7 +108,7 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     id: 'master',
     group: 'Overview',
-    caption: 'Net worth, logs & undo',
+    caption: 'Net worth, logs & backups',
     label: 'Master File',
     icon: FolderOpen,
     module: 'master',
@@ -116,6 +116,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { to: '/master', label: 'Overview', end: true },
       { to: '/logs', label: 'Logs' },
       { to: '/master/undo', label: 'Undo' },
+      { to: '/master/backup', label: 'Backup', adminOnly: true },
     ],
   },
   {

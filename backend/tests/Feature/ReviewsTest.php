@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\BusinessTransaction;
 use App\Models\RucoyAccount;
+use App\Models\Trade;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -39,6 +40,14 @@ class ReviewsTest extends TestCase
         $sale->forceFill(['archived_at' => now()])->save();
 
         return $sale;
+    }
+
+    private function doneTrade(string $status = 'kks', float $amount = 500_000_000, string $description = 'KKS with Ren'): Trade
+    {
+        $trade = Trade::create(['status' => $status, 'amount' => $amount, 'description' => $description]);
+        $trade->forceFill(['archived_at' => now()])->save();
+
+        return $trade;
     }
 
     /** The payload a link carries, after checking its signature like the website does */
@@ -81,6 +90,39 @@ class ReviewsTest extends TestCase
             ->assertJsonPath('message', fn ($m) => str_contains($m, 'LISTING_SITE_TOKEN'));
     }
 
+    public function test_a_done_trade_gets_its_own_signed_review_link_that_never_shows_your_notes(): void
+    {
+        $trade = $this->doneTrade('kks', 1_500_000_000, 'KKS with Ren');
+        $res = $this->postJson("/api/v1/rucoy/trades/{$trade->id}/review-link")->assertOk();
+        $this->assertSame('1.5KKK gold', $res->json('item'));
+
+        $data = $this->read($res->json('url'));
+        // Trades use negative ids, so they never share a review with a sale that has the same id
+        $this->assertSame([-$trade->id, '1.5KKK gold'], [$data['s'], $data['l']]);
+        $this->assertStringNotContainsString('Ren', $res->json('url'));
+
+        $cash = $this->doneTrade('cash', 10_000, 'Cash with Ivy');
+        $cash->forceFill(['currency' => 'PHP'])->save();
+        $this->assertSame('₱10,000 trade', $this->postJson("/api/v1/rucoy/trades/{$cash->id}/review-link")->json('item'));
+
+        // Not done yet: no link
+        $open = Trade::create(['status' => 'kks', 'amount' => 100, 'description' => 'Still going']);
+        $this->postJson("/api/v1/rucoy/trades/{$open->id}/review-link")->assertStatus(422);
+    }
+
+    public function test_done_trades_are_listed_to_ask_for_a_review(): void
+    {
+        $trade = $this->doneTrade('kks', 2_000_000_000, 'KKS with Ren');
+        $this->reviewedSale = -$trade->id;
+
+        $res = $this->getJson('/api/v1/business/reviews')->assertOk();
+        $row = collect($res->json('recent_sales'))->firstWhere(fn ($s) => $s['type'] === 'trade' && $s['id'] === $trade->id);
+        $this->assertNotNull($row);
+        $this->assertSame('2KKK gold', $row['item']);
+        $this->assertSame('KKS with Ren', $row['note']);
+        $this->assertTrue($row['reviewed']);
+    }
+
     public function test_reviews_come_from_the_website_and_can_be_approved(): void
     {
         $reviewed = $this->sold('gold', ['price_gold' => 100_000_000, 'sold_to' => 'Shiroe']);
@@ -105,7 +147,9 @@ class ReviewsTest extends TestCase
     {
         Sanctum::actingAs(User::factory()->create(['role' => 'daily_only']));
         $sale = $this->sold('gold');
+        $trade = $this->doneTrade();
         $this->getJson('/api/v1/business/reviews')->assertForbidden();
         $this->postJson("/api/v1/business/transactions/{$sale->id}/review-link")->assertForbidden();
+        $this->postJson("/api/v1/rucoy/trades/{$trade->id}/review-link")->assertForbidden();
     }
 }

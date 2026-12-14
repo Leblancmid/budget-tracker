@@ -193,6 +193,8 @@ Route::prefix('v1')->group(function () {
                     Route::post('{trade}/archive', 'archive')->name('archive');
                     Route::post('{trade}/unarchive', 'unarchive')->name('unarchive');
                 });
+                // A review link for a trade marked done (the same reviews the Storefront page handles)
+                Route::post('trades/{trade}/review-link', [ReviewController::class, 'tradeLink'])->name('trades.review-link');
                 Route::apiResource('trades', TradeController::class)->except(['show']);
 
                 Route::controller(RucoyAccountController::class)->prefix('accounts')->name('accounts.')->group(function () {

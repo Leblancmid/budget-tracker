@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Business\UpdateReviewRequest;
 use App\Models\ActivityLog;
 use App\Models\BusinessTransaction;
+use App\Models\Trade;
 use App\Services\Reviews;
 use App\Services\WebsiteStats;
 use Illuminate\Http\JsonResponse;
@@ -54,5 +55,17 @@ class ReviewController extends Controller
         }
 
         return response()->json(['url' => $url, 'item' => Reviews::label($businessTransaction), 'days' => Reviews::LINK_DAYS]);
+    }
+
+    /** The review link for a completed trade, to send to the buyer. */
+    public function tradeLink(Trade $trade): JsonResponse
+    {
+        try {
+            $url = Reviews::link($trade);
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['url' => $url, 'item' => Reviews::tradeLabel($trade), 'days' => Reviews::LINK_DAYS]);
     }
 }

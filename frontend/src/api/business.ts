@@ -386,15 +386,27 @@ export interface BuyerReview {
   created_at: number
 }
 
-/** A recent sale to send a review link for */
-export interface ReviewableSale { id: number; item: string; sold_to: string | null; sold_on: string | null; reviewed: boolean }
+/** A recent sale or done trade to send a review link for */
+export interface ReviewableSale {
+  id: number
+  type: 'sale' | 'trade'
+  item: string
+  /** A trade's own notes, to tell one trade from another in the app */
+  note?: string | null
+  sold_to: string | null
+  sold_on: string | null
+  reviewed: boolean
+}
 
 export const reviewsApi = {
   list: () => api.get<{ configured: boolean; reviews: BuyerReview[]; recent_sales: ReviewableSale[] }>('/business/reviews').then((r) => r.data),
   setStatus: (id: number, status: BuyerReview['status']) =>
     api.patch<{ message: string }>(`/business/reviews/${id}`, { status }).then((r) => r.data),
-  /** The review link for a sold account or gold trade */
-  link: (saleId: number) => api.post<{ url: string; item: string; days: number }>(`/business/transactions/${saleId}/review-link`).then((r) => r.data),
+  /** The review link for a sold account, gold sale or done trade */
+  link: (sale: Pick<ReviewableSale, 'id' | 'type'>) =>
+    api.post<{ url: string; item: string; days: number }>(
+      sale.type === 'trade' ? `/rucoy/trades/${sale.id}/review-link` : `/business/transactions/${sale.id}/review-link`,
+    ).then((r) => r.data),
 }
 
 /** Someone who bought an account like this one before: message them first */

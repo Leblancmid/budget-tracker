@@ -7,7 +7,9 @@ import { reviewsApi, type BuyerReview, type ReviewableSale } from '@/api/busines
 import { useAsyncData } from '@/hooks/useAsyncData'
 import { toast } from '@/lib/toast'
 import { errorMessage } from '@/utils/api'
+import { copyText } from '@/utils/clipboard'
 import { formatShortDate, paginateLocally } from '@/utils/format'
+import { reviewMessage } from '@/utils/reviews'
 
 const NO_DATA = null as Awaited<ReturnType<typeof reviewsApi.list>> | null
 const PER_PAGE = 6
@@ -20,27 +22,14 @@ function Stars({ n }: { n: number }) {
   )
 }
 
-/** Copy text even where the modern clipboard is off (plain http) */
-async function copy(text: string): Promise<boolean> {
-  try { await navigator.clipboard.writeText(text); return true } catch { /* fall back */ }
-  const area = document.createElement('textarea')
-  area.value = text; area.style.position = 'fixed'; area.style.opacity = '0'
-  document.body.appendChild(area); area.select()
-  let ok = false
-  try { ok = document.execCommand('copy') } catch { ok = false }
-  area.remove()
-  return ok
-}
-
-/** One recent sale: copy a ready-to-send message with its review link */
+/** One recent sale or done trade: copy a ready-to-send message with its review link */
 function AskRow({ sale }: { sale: ReviewableSale }) {
   const [busy, setBusy] = useState(false)
   const ask = async () => {
     setBusy(true)
     try {
-      const r = await reviewsApi.link(sale.id)
-      const text = `Thanks for trading with Leblanc! If you have a minute, a quick review helps a lot: ${r.url}`
-      if (await copy(text)) toast.success(`Copied. Paste it to ${sale.sold_to ?? 'the buyer'} on Discord or WhatsApp. The link works for ${r.days} days.`)
+      const r = await reviewsApi.link(sale)
+      if (await copyText(reviewMessage(r.url))) toast.success(`Copied. Paste it to ${sale.sold_to ?? 'the buyer'} on Discord or WhatsApp. The link works for ${r.days} days.`)
       else toast.error(`Couldn't copy. The link: ${r.url}`)
     } catch (err) {
       toast.error(errorMessage(err, 'Could not make the link.'))
@@ -48,11 +37,16 @@ function AskRow({ sale }: { sale: ReviewableSale }) {
       setBusy(false)
     }
   }
+  const context = sale.type === 'trade' ? sale.note : sale.sold_to
   return (
     <li className="flex items-center gap-3 px-4 py-2.5">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-gray-800 dark:text-gray-100">{sale.item}{sale.sold_to && <span className="font-normal text-gray-500"> · {sale.sold_to}</span>}</p>
-        <p className="text-xs text-gray-400">{sale.sold_on ? `Sold ${formatShortDate(sale.sold_on)}` : 'Sold'}</p>
+        <p className="truncate text-sm font-medium text-gray-800 dark:text-gray-100">
+          {sale.item}
+          {sale.type === 'trade' && <span className="ml-1.5 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">trade</span>}
+          {context && <span className="font-normal text-gray-500"> · {context}</span>}
+        </p>
+        <p className="text-xs text-gray-400">{sale.sold_on ? `${sale.type === 'trade' ? 'Done' : 'Sold'} ${formatShortDate(sale.sold_on)}` : sale.type === 'trade' ? 'Done' : 'Sold'}</p>
       </div>
       {sale.reviewed
         ? <span className="flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400"><CheckCircle2 size={13} /> Reviewed</span>
@@ -136,11 +130,11 @@ export default function Reviews() {
           <Card className="flex flex-col">
             <div className="border-b border-gray-100 px-4 py-3 dark:border-gray-700/60">
               <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Ask for a review</h2>
-              <p className="text-[11px] text-gray-400">Sales from the last 30 days. Copy the message and send it to the buyer.</p>
+              <p className="text-[11px] text-gray-400">Sales and done trades from the last 30 days. Copy the message and send it to the buyer.</p>
             </div>
             {data.recent_sales.length === 0
-              ? <p className="px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400">No sales in the last 30 days.</p>
-              : <ul className="divide-y divide-gray-100 dark:divide-gray-800">{data.recent_sales.map((s) => <AskRow key={s.id} sale={s} />)}</ul>}
+              ? <p className="px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400">No sales or done trades in the last 30 days.</p>
+              : <ul className="divide-y divide-gray-100 dark:divide-gray-800">{data.recent_sales.map((s) => <AskRow key={`${s.type}-${s.id}`} sale={s} />)}</ul>}
           </Card>
 
           <Card className="flex flex-col gap-3 p-4">

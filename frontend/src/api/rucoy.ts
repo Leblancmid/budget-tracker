@@ -63,6 +63,9 @@ export const tradesApi = {
     api.post<Trade>(`/rucoy/trades/${id}/unarchive`).then((r) => r.data),
   delete: (id: number) =>
     api.delete<{ message: string }>(`/rucoy/trades/${id}`).then((r) => r.data),
+  /** The review link for a trade marked done, to send to the buyer */
+  reviewLink: (id: number) =>
+    api.post<{ url: string; item: string; days: number }>(`/rucoy/trades/${id}/review-link`).then((r) => r.data),
 }
 
 export interface AccountPayload {

@@ -1,10 +1,14 @@
-import { Banknote, Coins, RotateCcw } from 'lucide-react'
+import { Banknote, Coins, Copy, RotateCcw } from 'lucide-react'
 import { formatDateLong } from '@/utils/format'
 import type { Trade } from '@/types'
 import { StatusPill } from './StatusPill'
 import { formatAmount } from './tradeFormat'
 
-export function ArchivedTradeRow({ trade: t, onRestore }: { trade: Trade; onRestore: () => void }) {
+export function ArchivedTradeRow({ trade: t, onReviewLink, onRestore }: {
+  trade: Trade
+  onReviewLink: () => void
+  onRestore: () => void
+}) {
   const isKks = t.status === 'kks'
   return (
     <div className="group flex items-center gap-3 px-5 py-3 hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors">
@@ -20,6 +24,10 @@ export function ArchivedTradeRow({ trade: t, onRestore }: { trade: Trade; onRest
         </p>
       </div>
       <span className="shrink-0 text-sm font-semibold text-gray-500 dark:text-gray-400 whitespace-nowrap">{formatAmount(t)}</span>
+      <button onClick={onReviewLink} title="Copy review link" aria-label="Copy review link"
+        className="p-1.5 rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 focus-within:opacity-100 transition-all">
+        <Copy size={14} />
+      </button>
       <button onClick={onRestore} title="Restore" aria-label="Restore"
         className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 focus-within:opacity-100 transition-all">
         <RotateCcw size={14} />

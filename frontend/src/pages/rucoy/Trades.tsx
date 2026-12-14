@@ -3,6 +3,7 @@ import { Plus, ArrowLeftRight, ArrowUp, ArrowDown, ArrowUpDown, Search, Archive,
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { ReviewLinkModal, type ReviewLink } from '@/components/modals/ReviewLinkModal'
 import { TradeModal } from '@/components/modals/TradeModal'
 import { useTrades } from '@/hooks/useTrades'
 import { useArchive } from '@/hooks/useArchive'
@@ -35,6 +36,16 @@ export default function Trades() {
   const [archiving, setArchiving]             = useState(false)
   const [unarchiveTarget, setUnarchiveTarget] = useState<Trade | null>(null)
   const [unarchiving, setUnarchiving]         = useState(false)
+  const [reviewLink, setReviewLink]           = useState<ReviewLink | null>(null)
+
+  /** The review link for a done trade, opened in a small dialog with a copy button */
+  const openReviewLink = async (tradeId: number) => {
+    try {
+      setReviewLink(await tradesApi.reviewLink(tradeId))
+    } catch (err: unknown) {
+      toast.error(errorMessage(err, 'Could not make the review link.'))
+    }
+  }
 
   const handleArchive = async () => {
     if (!archiveTarget) return
@@ -47,6 +58,8 @@ export default function Trades() {
       toast.success('Trade archived.', {
         action: { label: 'Undo', onClick: () => setUnarchiveTarget(target) },
       })
+      // Done: offer the buyer's review link straight away
+      await openReviewLink(target.id)
     } catch {
       toast.error('Failed to archive trade.')
     } finally {
@@ -60,6 +73,7 @@ export default function Trades() {
     try {
       await unarchive(unarchiveTarget.id)
       removeFromArchived((t) => t.id !== unarchiveTarget.id)
+      setReviewLink(null)
       toast.success('Trade restored.')
     } catch {
       toast.error('Failed to restore trade.')
@@ -269,7 +283,7 @@ export default function Trades() {
           ) : (
             <div className="divide-y divide-gray-50 dark:divide-gray-700/40">
               {archivedTrades.map((t) => (
-                <ArchivedTradeRow key={t.id} trade={t} onRestore={() => setUnarchiveTarget(t)} />
+                <ArchivedTradeRow key={t.id} trade={t} onReviewLink={() => openReviewLink(t.id)} onRestore={() => setUnarchiveTarget(t)} />
               ))}
             </div>
           )}
@@ -291,6 +305,8 @@ export default function Trades() {
 
       <ConfirmDialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)} onConfirm={handleDelete} loading={deleting}
         title="Delete Trade" message={`Delete trade #${deleteTarget?.id}? This cannot be undone.`} confirmLabel="Delete" />
+
+      <ReviewLinkModal open={!!reviewLink} onClose={() => setReviewLink(null)} link={reviewLink} />
     </div>
   )
 }

@@ -19,6 +19,8 @@ class StoreRucoyAccountRequest extends FormRequest
         return [
             'description' => ['required', 'string', 'max:255'],
             'email'       => ['required', 'string', 'max:255'],
+            // Blank = yours; a name = you're selling it for a friend
+            'owner_name'  => ['nullable', 'string', 'max:100'],
             'avatar'      => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif,webp', 'max:2048'],
             'price'          => ['nullable', 'numeric', 'min:0'],
             'cost'           => ['nullable', 'numeric', 'min:0'],

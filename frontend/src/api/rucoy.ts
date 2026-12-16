@@ -71,6 +71,8 @@ export const tradesApi = {
 export interface AccountPayload {
   email: string
   description?: string
+  /** Blank or null for your own account; a name when you're selling it for a friend */
+  owner_name?: string | null
   avatar?: File | null
   price?: number | null
   cost?: number | null
@@ -101,6 +103,8 @@ function buildAccountForm(data: AccountPayload, method?: 'PUT'): FormData {
   if (method) fd.append('_method', method)
   fd.append('email', data.email)
   if (data.description !== undefined) fd.append('description', data.description)
+  // '' reaches Laravel as null, which clears it (back to your own account)
+  if (data.owner_name !== undefined) fd.append('owner_name', data.owner_name ?? '')
   if (data.avatar instanceof File) fd.append('avatar', data.avatar)
   if (data.price != null) fd.append('price', String(data.price))
   if (data.cost != null) fd.append('cost', String(data.cost))

@@ -9,6 +9,7 @@ use App\Http\Requests\Business\SellBusinessTransactionRequest;
 use App\Http\Requests\Business\StoreBusinessTransactionRequest;
 use App\Http\Requests\Business\UpdateBusinessTransactionRequest;
 use App\Models\BusinessTransaction;
+use App\Models\RucoyAccount;
 use App\Services\BusinessProfit;
 use App\Services\BusinessTransactionService;
 use App\Services\Buyers;
@@ -29,7 +30,12 @@ class BusinessTransactionController extends Controller
         $year  = $request->integer('year', now()->year);
 
         $realized = BusinessProfit::realized(
-            BusinessTransaction::archived()->whereMonth('archived_at', $month)->whereYear('archived_at', $year)->get()
+            BusinessTransaction::archived()
+                ->whereMonth('archived_at', $month)->whereYear('archived_at', $year)
+                // Sold for a friend: tracked, but the profit isn't yours
+                ->where(fn ($q) => $q->whereNull('account_id')
+                    ->orWhereNotIn('account_id', RucoyAccount::whereNotNull('owner_name')->select('id')))
+                ->get()
         );
 
         return response()->json([

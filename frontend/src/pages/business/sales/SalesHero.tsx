@@ -18,10 +18,12 @@ export interface ListedTotals {
 }
 
 /** Hero banner — left: realized ₱ profit this month · right: listed accounts in G. */
-export function SalesHero({ summary, totals, accountCount }: {
+export function SalesHero({ summary, totals, accountCount, friendCount = 0 }: {
   summary: BusinessSummary | null
   totals: ListedTotals
   accountCount: number
+  /** Accounts you're selling for a friend: tracked in the list, left out of these totals */
+  friendCount?: number
 }) {
   const monthPositive = (summary?.profit ?? 0) >= 0
 
@@ -84,6 +86,12 @@ export function SalesHero({ summary, totals, accountCount }: {
           </div>
         </section>
       </div>
+
+      {friendCount > 0 && (
+        <p className="relative mt-4 border-t border-white/10 pt-3 text-[11px] text-slate-500">
+          {friendCount} friend's {friendCount === 1 ? 'account is' : 'accounts are'} tracked in the list, but left out of these totals.
+        </p>
+      )}
     </div>
   )
 }

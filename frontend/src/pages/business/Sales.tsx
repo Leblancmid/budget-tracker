@@ -31,7 +31,8 @@ import { SellGoldModal } from './sales/SellGoldModal'
 import { MarkSoldDialog } from './sales/MarkSoldDialog'
 import { TypePickerModal } from './sales/TypePickerModal'
 import {
-  BIZ_TYPE_LABELS, CUR_M, CUR_Y, STATUS_FILTERS, isDueSoon, isOverdue, nextSort, txProfitPhp, type StatusFilter,
+  BIZ_TYPE_LABELS, CUR_M, CUR_Y, DEFAULT_OWNER, OWNER_FILTERS, STATUS_FILTERS, isDueSoon, isOverdue, matchesOwner,
+  nextSort, ownAccounts, txProfitPhp, type OwnerFilter, type StatusFilter,
 } from './sales/salesUtils'
 
 const toNum = (v: string | null | undefined) => (v != null ? Number(v) : null)
@@ -45,6 +46,7 @@ export default function Sales() {
   const payingAccount = payingId != null ? accounts.find((a) => a.id === payingId) ?? null : null
 
   const [search, setSearch]         = useState('')
+  const [ownerFilter, setOwnerFilter] = useState<OwnerFilter>(DEFAULT_OWNER)
   const [profitSort, setProfitSort] = useState<'asc' | 'desc' | null>(null)
   const [priceSort,  setPriceSort]  = useState<'asc' | 'desc' | null>(null)
   const [page, setPage]             = useState(1)
@@ -332,14 +334,17 @@ export default function Sales() {
     }
   }
 
+  const ownerFiltered = useMemo(() => accounts.filter((a) => matchesOwner(a, ownerFilter)), [accounts, ownerFilter])
+
   const filteredAccounts = useMemo(() => {
     const q = search.trim().toLowerCase()
     let result = q
-      ? accounts.filter((a) =>
+      ? ownerFiltered.filter((a) =>
           a.email.toLowerCase().includes(q) ||
-          (a.description ?? '').toLowerCase().includes(q)
+          (a.description ?? '').toLowerCase().includes(q) ||
+          (a.owner_name ?? '').toLowerCase().includes(q)
         )
-      : [...accounts]
+      : [...ownerFiltered]
     if (profitSort) {
       result = result.slice().sort((a, b) => {
         const pa = a.profit ?? 0
@@ -354,7 +359,7 @@ export default function Sales() {
       })
     }
     return result
-  }, [accounts, search, profitSort, priceSort])
+  }, [ownerFiltered, search, profitSort, priceSort])
 
   // ── Tabs, payment-status filter and "needs attention" counts ──
   const [tab, setTab]                   = useState<'accounts' | 'gold' | 'sold'>('accounts')
@@ -372,9 +377,9 @@ export default function Sales() {
 
   const statusCounts = useMemo(() => {
     const c: Record<StatusFilter, number> = { all: 0, not_paid: 0, partially_paid: 0, fully_paid: 0, overdue: 0, due: 0, pricing: 0 }
-    for (const a of accounts) (Object.keys(c) as StatusFilter[]).forEach((f) => { if (matchesStatus(a, f)) c[f]++ })
+    for (const a of ownerFiltered) (Object.keys(c) as StatusFilter[]).forEach((f) => { if (matchesStatus(a, f)) c[f]++ })
     return c
-  }, [accounts, matchesStatus])
+  }, [ownerFiltered, matchesStatus])
 
   const accountsShown = filteredAccounts.filter((a) => matchesStatus(a, statusFilter))
   const { paginated, meta } = paginateLocally(accountsShown, page, 9)
@@ -414,6 +419,7 @@ export default function Sales() {
       const tx = txByAccount.get(a.id)
       return {
         type: 'account', date: tx?.date ?? '', description: a.description ?? '', email: a.email ?? '',
+        owner: a.owner_name ?? '',
         payment_status: a.payment_status, price_gold: a.price ?? '', cost_gold: a.cost ?? '',
         price_php: tx?.price_php ?? '', cost_php: tx?.cost_php ?? '', profit_php: tx?.profit_php ?? '',
       }
@@ -425,10 +431,12 @@ export default function Sales() {
     })),
   ])
 
-  // Listed (unsold) accounts: G totals, plus ₱ totals for those with rates set
+  // Listed (unsold) accounts you own: G totals, plus ₱ totals for those with rates set.
+  // Friends' accounts are left out (see the hero note).
+  const mine = useMemo(() => ownAccounts(accounts), [accounts])
   const totals = useMemo((): ListedTotals => {
     let price = 0, cost = 0, profit = 0, pricePhp = 0, costPhp = 0, profitPhp = 0, cashCostPhp = 0
-    for (const a of accounts) {
+    for (const a of mine) {
       if (a.price  != null) price  += a.price
       if (a.cost   != null) cost   += a.cost
       if (a.profit != null) profit += a.profit
@@ -443,14 +451,14 @@ export default function Sales() {
       }
     }
     return { price, cost, profit, pricePhp, costPhp, profitPhp, cashCostPhp }
-  }, [accounts, txByAccount])
+  }, [mine, txByAccount])
 
   return (
     <div className="flex flex-col gap-5">
 
       {error && <div className="text-red-500 text-sm text-center py-2">{error}</div>}
 
-      <SalesHero summary={summary} totals={totals} accountCount={accounts.length} />
+      <SalesHero summary={summary} totals={totals} accountCount={mine.length} friendCount={accounts.length - mine.length} />
 
       {/* ── Tabs + toolbar ──────────────────────────────────────────── */}
       <div className="flex flex-wrap items-center gap-2">
@@ -545,7 +553,7 @@ export default function Sales() {
       {tab === 'accounts' && (
         <>
           {!loading && accounts.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {STATUS_FILTERS.filter(([f]) => f === 'all' || statusCounts[f] > 0 || statusFilter === f).map(([f, label]) => (
                 <button key={f} onClick={() => { setStatusFilter(f); setPage(1) }}
                   className={[
@@ -553,9 +561,32 @@ export default function Sales() {
                     statusFilter === f ? 'bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900' : 'bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700',
                   ].join(' ')}>
                   {label}
-                  <span className="opacity-60">{f === 'all' ? accounts.length : statusCounts[f]}</span>
+                  <span className="opacity-60">{statusCounts[f]}</span>
                 </button>
               ))}
+
+              {/* Whose accounts: Leblanc's own or friends' (the counts above follow this) */}
+              <div
+                role="group"
+                aria-label="Whose accounts"
+                className="ml-auto flex items-center gap-0.5 rounded-full bg-gray-100 p-0.5 dark:bg-gray-800"
+              >
+                {OWNER_FILTERS.map(([k, label]) => (
+                  <button
+                    key={k}
+                    onClick={() => { setOwnerFilter(k); setPage(1) }}
+                    aria-pressed={ownerFilter === k}
+                    className={[
+                      'rounded-full px-3 py-2 sm:py-1 text-xs font-semibold transition-colors',
+                      ownerFilter === k
+                        ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-gray-100'
+                        : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200',
+                    ].join(' ')}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 

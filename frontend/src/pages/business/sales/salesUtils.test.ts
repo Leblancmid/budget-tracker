@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BusinessTransaction, RucoyAccount } from '@/types'
-import { daysUntilPayment, isDueSoon, isOverdue, nextSort, sellPreview, txProfitPhp } from './salesUtils'
+import {
+  OWNER_FILTERS, daysUntilPayment, isDueSoon, isOverdue, matchesOwner, nextSort, ownAccounts, sellPreview, txProfitPhp,
+} from './salesUtils'
 
 const tx = (overrides: Partial<BusinessTransaction>) => overrides as BusinessTransaction
 const account = (overrides: Partial<RucoyAccount>) => ({ payment_status: 'not_paid', payment_date: null, ...overrides }) as RucoyAccount
@@ -70,5 +72,24 @@ describe('nextSort', () => {
     expect(nextSort(null)).toBe('desc')
     expect(nextSort('desc')).toBe('asc')
     expect(nextSort('asc')).toBeNull()
+  })
+})
+
+describe('whose account (Leblanc\u2019s or a friend\u2019s)', () => {
+  const mine = account({ id: 1, owner_name: null })
+  const jm   = account({ id: 2, owner_name: 'JM' })
+  const ana  = account({ id: 3, owner_name: 'Ana' })
+
+  it('has just two views: Leblanc and Friend', () => {
+    expect(OWNER_FILTERS).toEqual([['leblanc', 'Leblanc'], ['friends', 'Friend']])
+  })
+
+  it('splits your own accounts from all friends\u2019 accounts together', () => {
+    expect([mine, jm, ana].filter((a) => matchesOwner(a, 'leblanc')).map((a) => a.id)).toEqual([1])
+    expect([mine, jm, ana].filter((a) => matchesOwner(a, 'friends')).map((a) => a.id)).toEqual([2, 3])
+  })
+
+  it('leaves friends\u2019 accounts out of your own totals', () => {
+    expect(ownAccounts([mine, jm, ana]).map((a) => a.id)).toEqual([1])
   })
 })

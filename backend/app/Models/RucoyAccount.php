@@ -26,7 +26,7 @@ class RucoyAccount extends Model
     public const DEAL_TYPES = ['gold', 'cash'];
 
     protected $fillable = [
-        'description', 'email', 'avatar', 'price', 'cost', 'payment_status', 'payment_date',
+        'description', 'email', 'owner_name', 'avatar', 'price', 'cost', 'payment_status', 'payment_date',
         'deal_type', 'price_cash', 'cost_cash', 'cash_currency',
         'level', 'melee', 'distance', 'magic', 'defense', 'accessories', 'screenshot', 'show_price', 'listed_at',
     ];

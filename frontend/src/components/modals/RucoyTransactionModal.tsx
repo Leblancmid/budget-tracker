@@ -75,6 +75,7 @@ export function RucoyTransactionModal({ open, onClose, kind, account, accountTx,
 
   // Account-only fields
   const [email, setEmail]                 = useState('')
+  const [ownerName, setOwnerName]         = useState('')
   const [paymentStatus, setPaymentStatus] = useState<AccountPaymentStatus>('not_paid')
   const [paymentDate, setPaymentDate]     = useState('')
 
@@ -117,6 +118,7 @@ export function RucoyTransactionModal({ open, onClose, kind, account, accountTx,
     setErrors({})
     const tx = kind === 'account' ? accountTx : goldTx
     setEmail(account?.email ?? '')
+    setOwnerName(account?.owner_name ?? '')
     setPaymentStatus(account?.payment_status ?? 'not_paid')
     setPaymentDate(account?.payment_date ?? '')
     setStats(Object.fromEntries(STAT_FIELDS.map(({ key }) => [key, account?.[key] != null ? String(account[key]) : ''])) as Record<StatKey, string>)
@@ -240,6 +242,7 @@ export function RucoyTransactionModal({ open, onClose, kind, account, accountTx,
     if (kind === 'account') {
       if (!email.trim()) errs.email = 'Email is required.'
       if (!description.trim()) errs.description = 'Description is required.'
+      if (ownerName.trim().length > 100) errs.owner_name = 'Keep the name under 100 characters.'
       for (const { key, label, min } of STAT_FIELDS) {
         const v = stats[key]
         if (v !== '' && (!/^\d+$/.test(v) || Number(v) < min || Number(v) > 9999)) {
@@ -278,6 +281,7 @@ export function RucoyTransactionModal({ open, onClose, kind, account, accountTx,
           {
             email:          email.trim(),
             description:    description,
+            owner_name:     ownerName.trim() || null,
             deal_type:      dealType,
             price:          isCash ? null : priceGoldNum,
             cost:           isCash ? null : costGoldOut,
@@ -387,6 +391,17 @@ export function RucoyTransactionModal({ open, onClose, kind, account, accountTx,
             />
           )}
         </div>
+
+        {kind === 'account' && (
+          <Input
+            label="Selling for a friend?"
+            value={ownerName}
+            onChange={(e) => setOwnerName(e.target.value)}
+            error={errors.owner_name}
+            placeholder="Their name — leave blank if it's your account"
+            hint="Friend's accounts stay in your list, but aren't counted in your profit totals."
+          />
+        )}
 
         {kind === 'account' && (
           <>

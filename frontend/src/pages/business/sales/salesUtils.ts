@@ -48,6 +48,21 @@ export function txProfitPhp(tx: BusinessTransaction | null | undefined): number 
 /** Next sort state when a sort button is clicked: off → high-to-low → low-to-high → off. */
 export const nextSort = (s: 'asc' | 'desc' | null) => (s === null ? 'desc' : s === 'desc' ? 'asc' : null)
 
+// ── Whose account it is: Leblanc's own, or friends' (you're selling for them) ──
+
+export type OwnerFilter = 'leblanc' | 'friends'
+
+export const OWNER_FILTERS: [OwnerFilter, string][] = [['leblanc', 'Leblanc'], ['friends', 'Friend']]
+export const DEFAULT_OWNER: OwnerFilter = 'leblanc'
+
+/** Your own accounts: friends' accounts are tracked, but left out of your profit totals. */
+export const ownAccounts = (accounts: RucoyAccount[]) => accounts.filter((a) => !a.owner_name)
+
+/** Does this account belong in the current owner filter? */
+export function matchesOwner(a: RucoyAccount, filter: OwnerFilter): boolean {
+  return filter === 'friends' ? !!a.owner_name : !a.owner_name
+}
+
 /**
  * What a sale of `sellNum` G out of the trade's price leaves behind. Cost comes off by the same
  * gold as the price (capped at the cost there is), e.g. 1,200 / 700 selling 200 → 1,000 / 500.

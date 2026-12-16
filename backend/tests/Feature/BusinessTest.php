@@ -110,6 +110,33 @@ class BusinessTest extends TestCase
             ->assertOk()->assertJson(['income' => 14.4, 'expense' => 8.4, 'profit' => 6]);
     }
 
+    public function test_friend_accounts_are_left_out_of_sold_profit(): void
+    {
+        $sell = function (?string $owner): void {
+            $account = $this->postJson('/api/v1/rucoy/accounts', [
+                'description' => 'Acc ' . ($owner ?? 'mine'),
+                'email'       => 'acc@example.com',
+                'owner_name'  => $owner,
+            ])->assertCreated()->json('id');
+
+            $this->postJson('/api/v1/business/transactions', [
+                'type' => 'account', 'account_id' => $account,
+                'amount' => 50, 'price_php' => 80, 'cost_php' => 30, 'date' => '2026-10-01',
+            ])->assertCreated();
+
+            $this->postJson("/api/v1/rucoy/accounts/{$account}/archive")->assertOk();
+        };
+
+        $sell(null);
+        $sell('JM');
+
+        // Only your own account's sale counts (80 − 30); the friend's is tracked but left out
+        $this->getJson('/api/v1/business/transactions/summary?month=' . now()->month . '&year=' . now()->year)
+            ->assertOk()
+            ->assertJson(['income' => 80, 'expense' => 30, 'profit' => 50]);
+        $this->assertSame(2, BusinessTransaction::where('type', 'account')->whereNotNull('archived_at')->count());
+    }
+
     public function test_cannot_sell_a_trade_without_rates(): void
     {
         $tx = $this->goldTrade(['price_php' => null, 'cost_php' => null]);

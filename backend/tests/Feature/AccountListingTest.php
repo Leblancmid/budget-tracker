@@ -102,6 +102,30 @@ class AccountListingTest extends TestCase
         $this->assertSame(0, RucoyAccount::count());
     }
 
+    public function test_owner_name_marks_a_friends_account_and_blank_clears_it(): void
+    {
+        $id = $this->post('/api/v1/rucoy/accounts', [
+            'description' => 'Lv 618 Melee',
+            'email'       => 'friend@example.com',
+            'owner_name'  => 'JM',
+        ], ['Accept' => 'application/json'])->assertCreated()
+            ->assertJsonPath('owner_name', 'JM')
+            ->json('id');
+
+        $this->getJson('/api/v1/rucoy/accounts')->assertOk()->assertJsonPath('0.owner_name', 'JM');
+
+        // Blank (what the app sends for your own account) clears it
+        $this->post("/api/v1/rucoy/accounts/{$id}", ['_method' => 'PUT', 'owner_name' => ''], ['Accept' => 'application/json'])
+            ->assertOk()->assertJsonPath('owner_name', null);
+
+        // A partial update leaves it alone
+        $this->putJson("/api/v1/rucoy/accounts/{$id}", ['owner_name' => 'Ana'])->assertOk()->assertJsonPath('owner_name', 'Ana');
+        $this->putJson("/api/v1/rucoy/accounts/{$id}", ['show_price' => true])->assertOk()->assertJsonPath('owner_name', 'Ana');
+
+        $this->putJson("/api/v1/rucoy/accounts/{$id}", ['owner_name' => str_repeat('a', 101)])
+            ->assertStatus(422)->assertJsonValidationErrors('owner_name');
+    }
+
     public function test_replaced_and_removed_screenshots_are_kept_for_undo_then_cleaned_up(): void
     {
         $this->post('/api/v1/rucoy/accounts', [

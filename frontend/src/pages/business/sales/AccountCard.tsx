@@ -1,4 +1,4 @@
-import { Calendar, CalendarClock, Coins, HandCoins, Pencil, RotateCcw, Trash2, User, Wallet } from 'lucide-react'
+import { Calendar, CalendarClock, Coins, HandCoins, Pencil, RotateCcw, Trash2, User, Users, Wallet } from 'lucide-react'
 import { Gold } from '@/components/ui/Gold'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { formatCash } from '@/utils/cash'
@@ -70,6 +70,15 @@ export function AccountCard({ a, tx, onEdit, onArchive, onDelete, onConvertToGol
           <p className={['text-xs truncate mt-0.5', a.description ? 'text-gray-400 dark:text-gray-500' : 'text-gray-600 dark:text-gray-300 font-medium'].join(' ')}>
             {a.email}
           </p>
+          {a.owner_name && (
+            <span
+              title={`Selling for ${a.owner_name} — left out of your profit totals`}
+              className="mt-1 inline-flex max-w-full items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+            >
+              <Users size={10} className="shrink-0" />
+              <span className="truncate">Friend's · {a.owner_name}</span>
+            </span>
+          )}
           {archived && a.sold_to && <p className="mt-0.5 truncate text-xs text-emerald-600 dark:text-emerald-400">Sold to {a.sold_to}</p>}
         </div>
 

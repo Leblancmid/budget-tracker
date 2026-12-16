@@ -360,6 +360,8 @@ export interface RucoyAccount {
   sold_to?: string | null
   description: string | null
   email: string
+  /** Whose account it is: null is yours, a name is a friend's (left out of your totals) */
+  owner_name: string | null
   avatar: string | null
   price: number | null
   cost: number | null

@@ -30,6 +30,7 @@ trait ValidatesListing
             'screenshot'        => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
             'remove_screenshot' => ['sometimes', 'boolean'],
             'show_price'        => ['sometimes', 'boolean'],
+            'listing_hidden'    => ['sometimes', 'boolean'],
             'listed_at'         => ['nullable', 'date'],
         ];
     }

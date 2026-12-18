@@ -157,7 +157,7 @@ class BusinessBrief
         $usual = $days->count() ? $days->avg() : null;
         $limit = max(self::SLOW_MIN_DAYS, ($usual ?? self::SLOW_MIN_DAYS) * self::SLOW_FACTOR);
 
-        return RucoyAccount::active()->whereNotNull('listed_at')->get()
+        return RucoyAccount::active()->where('listing_hidden', false)->whereNotNull('listed_at')->get()
             ->map(fn ($a) => ['a' => $a, 'days' => (int) floor($a->listed_at->diffInHours($today->utc()) / 24)])
             ->filter(fn ($x) => $x['days'] >= $limit)
             ->sortByDesc('days')

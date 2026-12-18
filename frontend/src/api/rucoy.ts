@@ -94,6 +94,7 @@ export interface AccountPayload {
   /** Delete the current screenshot */
   remove_screenshot?: boolean
   show_price?: boolean
+  listing_hidden?: boolean
 }
 
 const LISTING_NUMBERS = ['level', 'melee', 'distance', 'magic', 'defense'] as const
@@ -126,6 +127,7 @@ function buildAccountForm(data: AccountPayload, method?: 'PUT'): FormData {
   if (data.screenshot instanceof File) fd.append('screenshot', data.screenshot)
   else if (data.remove_screenshot) fd.append('remove_screenshot', '1')
   if (data.show_price !== undefined) fd.append('show_price', data.show_price ? '1' : '0')
+  if (data.listing_hidden !== undefined) fd.append('listing_hidden', data.listing_hidden ? '1' : '0')
   return fd
 }
 

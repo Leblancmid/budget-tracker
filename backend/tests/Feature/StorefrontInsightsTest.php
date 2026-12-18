@@ -84,6 +84,8 @@ class StorefrontInsightsTest extends TestCase
         $early  = $this->listed('Lv 650 Melee', 5);
         $hidden = $this->listed('Lv 640 Mage', 25);
         $priced = $this->listed('Lv 700 Melee', 40);
+        $unlisted = $this->listed('Lv 630 Hidden', 25);
+        $unlisted->update(['listing_hidden' => true]); // hidden from the for-sale listings
         RucoyAccount::create(['description' => 'No screenshot', 'email' => 'n@x.com']); // not on the website
 
         $this->views = [
@@ -102,6 +104,7 @@ class StorefrontInsightsTest extends TestCase
         $this->assertSame('early', $verdicts[$early->id]);
         $this->assertSame('reach', $verdicts[$hidden->id]);
         $this->assertSame('price', $verdicts[$priced->id]);
+        $this->assertArrayNotHasKey($unlisted->id, $verdicts->all());
         $this->assertSame($priced->id, $r['listings'][0]['account_id'], 'needs attention first');
         $this->assertCount(4, $r['listings']);
     }

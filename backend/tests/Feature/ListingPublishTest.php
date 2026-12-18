@@ -91,6 +91,27 @@ class ListingPublishTest extends TestCase
         $this->postJson('/api/v1/business/listing/publish')->assertOk()->assertJsonPath('changed', false)->assertJsonPath('commit', null);
     }
 
+    public function test_hidden_accounts_are_left_off_the_website_until_shown_again(): void
+    {
+        $shown  = $this->account(['description' => 'Leblanc 700 Dist', 'level' => 700]);
+        $hidden = $this->account(['description' => 'Leblanc 640 Melee', 'level' => 640, 'listing_hidden' => true]);
+
+        $this->getJson('/api/v1/business/listing/publish')->assertOk()
+            ->assertJsonCount(1, 'listings')
+            ->assertJsonPath('listings.0.id', "acc-{$shown->id}")
+            ->assertJsonPath('skipped.0.id', $hidden->id)
+            ->assertJsonPath('skipped.0.reason', 'Hidden from listings');
+
+        $this->postJson('/api/v1/business/listing/publish')->assertOk()->assertJsonPath('count', 1);
+        $this->assertSame(["acc-{$shown->id}"], array_column($this->published(), 'id'));
+        $this->assertFileDoesNotExist($this->site . "/public/listings/acc-{$hidden->id}.jpg");
+
+        // Showing it again puts it back on the website
+        $hidden->update(['listing_hidden' => false]);
+        $this->postJson('/api/v1/business/listing/publish')->assertOk()->assertJsonPath('count', 2);
+        $this->assertCount(2, $this->published());
+    }
+
     public function test_gold_rates_and_trust_numbers_are_published_with_the_listings(): void
     {
         WebsiteContent::saveGold(['rates' => [['method' => 'Binance', 'currency' => 'USD', 'per_kk' => 0.195]], 'min_order_kk' => 100, 'note' => null]);

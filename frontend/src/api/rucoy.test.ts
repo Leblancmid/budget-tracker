@@ -40,4 +40,12 @@ describe('rucoyAccountsApi uploads', () => {
     expect(body.get('_method')).toBe('PUT')
     expect(body.get('screenshot')).toBeInstanceOf(File)
   })
+
+  it('sends the hidden-from-listing flag when toggled', async () => {
+    const sent = captureRequests()
+    await rucoyAccountsApi.update(1, { email: 'a@example.com', listing_hidden: true })
+
+    const body = sent[0].data as FormData
+    expect(body.get('listing_hidden')).toBe('1')
+  })
 })

@@ -94,7 +94,7 @@ export function PublishToWebsite({ kitImage }: { kitImage: () => Promise<KitImag
       ) : (
         <>
           <p className="text-sm text-gray-600 dark:text-gray-300">
-            <b>{preview.listings.length}</b> account{preview.listings.length === 1 ? '' : 's'} will be on the website. Sold ones are removed;
+            <b>{preview.listings.length}</b> account{preview.listings.length === 1 ? '' : 's'} will be on the website. Sold and hidden ones are left out;
             prices show only where <i>Show price</i> is ticked.
           </p>
           {preview.listings.length > 0 && (

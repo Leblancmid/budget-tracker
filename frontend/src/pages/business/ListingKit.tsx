@@ -75,8 +75,8 @@ function copyTextAnywhere(text: string): boolean {
 export default function ListingKit() {
   const { accounts, loading, error, refetch, update } = useRucoyAccounts()
   const [settings, setSettings] = useState<KitSettings>(() => ({ ...DEFAULTS, ...readJson<Partial<KitSettings>>(STORAGE_KEYS.listingKit, {}) }))
-  const [excluded, setExcluded] = useState<Set<number>>(() => new Set())
   const [savingPriceId, setSavingPriceId] = useState<number | null>(null)
+  const [savingHiddenId, setSavingHiddenId] = useState<number | null>(null)
   const [nowMs] = useState(() => Date.now())
   const canvasRef = useRef<HTMLCanvasElement>(null)
   /** The preview as a JPEG, ready for the phone's share sheet (see the drawing effect) */
@@ -92,7 +92,7 @@ export default function ListingKit() {
   }
 
   const ordered  = useMemo(() => sortForListing(accounts), [accounts])
-  const included = useMemo(() => ordered.filter((a) => a.screenshot && !excluded.has(a.id)), [ordered, excluded])
+  const included = useMemo(() => ordered.filter((a) => a.screenshot && !a.listing_hidden), [ordered])
   const promos   = useMemo(() => settings.promos.split('\n').map((p) => p.trim()).filter(Boolean), [settings.promos])
   const urls     = useMemo(() => included.map((a) => sameOriginPath(a.screenshot!)), [included])
   const { images, failed, loading: shotsLoading } = useLoadedImages(urls)
@@ -130,12 +130,18 @@ export default function ListingKit() {
     return () => { current = false }
   }, [tiles, settings.columns, settings.crop, promos])
 
-  const toggleInclude = (id: number) => setExcluded((prev) => {
-    const next = new Set(prev)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    return next
-  })
+  const toggleHidden = async (a: RucoyAccount) => {
+    const hide = !a.listing_hidden
+    setSavingHiddenId(a.id)
+    try {
+      await update(a.id, { email: a.email, listing_hidden: hide })
+      toast.success(hide ? `${listingTitle(a)} is hidden from the for-sale post.` : `${listingTitle(a)} is back in the for-sale post.`)
+    } catch (err) {
+      toast.error(errorMessage(err))
+    } finally {
+      setSavingHiddenId(null)
+    }
+  }
 
   const toggleShowPrice = async (a: RucoyAccount) => {
     setSavingPriceId(a.id)
@@ -288,12 +294,13 @@ export default function ListingKit() {
                   <AccountPickRow
                     key={a.id}
                     a={a}
-                    included={!excluded.has(a.id)}
+                    included={!a.listing_hidden}
                     isNew={isNewListing(a.listed_at, nowMs, settings.newForDays)}
                     nowMs={nowMs}
                     savingPrice={savingPriceId === a.id}
+                    savingHidden={savingHiddenId === a.id}
                     regulars={likelyBuyers[a.id]?.length ?? 0}
-                    onToggleInclude={() => toggleInclude(a.id)}
+                    onToggleHidden={() => toggleHidden(a)}
                     onToggleShowPrice={() => toggleShowPrice(a)}
                     onShowRegulars={() => setRegularsFor(a)}
                   />

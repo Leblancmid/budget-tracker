@@ -67,6 +67,7 @@ class ListingPublisher
             $level    = PriceGuide::levelOf($a);
             $class    = PriceGuide::classOf($a);
             $reason   = match (true) {
+                $a->listing_hidden => 'Hidden from listings',
                 ! $a->screenshot || ! Storage::disk('public')->exists($a->screenshot) => 'No screenshot',
                 ! $level => 'No level',
                 ! $class => 'No class (fill in the stats, or put Melee / Dist / Magic in the name)',

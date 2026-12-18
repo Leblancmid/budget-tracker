@@ -3,32 +3,36 @@ import type { RucoyAccount } from '@/types'
 import { daysListed, listingPrice, listingTitle, sameOriginPath } from '@/utils/listing'
 
 /**
- * One account in the Listing Kit: include it, show/hide its price, see how long it's been listed,
- * and (regulars > 0) who bought one like it before.
+ * One account in the Listing Kit: show/hide it in the for-sale post (saved on the account),
+ * show/hide its price, see how long it's been listed, and (regulars > 0) who bought one like it.
  */
-export function AccountPickRow({ a, included, isNew, nowMs, savingPrice, regulars, onToggleInclude, onToggleShowPrice, onShowRegulars }: {
+export function AccountPickRow({ a, included, isNew, nowMs, savingPrice, savingHidden, regulars, onToggleHidden, onToggleShowPrice, onShowRegulars }: {
   a: RucoyAccount
   included: boolean
   isNew: boolean
   nowMs: number
   savingPrice: boolean
+  savingHidden: boolean
   /** Past buyers of a similar account */
   regulars: number
-  onToggleInclude: () => void
+  onToggleHidden: () => void
   onToggleShowPrice: () => void
   onShowRegulars: () => void
 }) {
   const days = daysListed(a.listed_at, nowMs)
   const hasShot = !!a.screenshot
+  const shown = included && hasShot
 
   return (
-    <li className={['flex items-center gap-3 px-4 py-3', hasShot ? '' : 'opacity-70'].join(' ')}>
+    <li className={['flex items-center gap-3 px-4 py-3', shown ? '' : 'opacity-70'].join(' ')}>
       <input
         type="checkbox"
-        checked={included && hasShot}
-        disabled={!hasShot}
-        onChange={onToggleInclude}
-        aria-label={`Include ${listingTitle(a)} in the image`}
+        checked={shown}
+        disabled={!hasShot || savingHidden}
+        onChange={onToggleHidden}
+        title="Show in the for-sale image, caption and website (saved)"
+        aria-label={`Show ${listingTitle(a)} in the for-sale post`}
+        aria-busy={savingHidden}
         className="h-4 w-4 shrink-0 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 disabled:opacity-40"
       />
 
@@ -44,6 +48,7 @@ export function AccountPickRow({ a, included, isNew, nowMs, savingPrice, regular
         <p className="flex items-center gap-1.5 text-sm font-semibold text-gray-800 dark:text-gray-100">
           <span className="truncate">{listingTitle(a)}</span>
           {isNew && <span className="rounded bg-red-600 px-1.5 py-px text-[10px] font-bold text-white">NEW</span>}
+          {!included && <span className="rounded bg-gray-200 px-1.5 py-px text-[10px] font-bold text-gray-600 dark:bg-gray-700 dark:text-gray-300">HIDDEN</span>}
         </p>
         <p className="truncate text-xs text-gray-500 dark:text-gray-400">
           {hasShot

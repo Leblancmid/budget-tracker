@@ -81,10 +81,11 @@ class AccountListingTest extends TestCase
             'melee'      => -1,
             'magic'      => 'lots',
             'show_price' => 'maybe',
+            'listing_hidden' => 'maybe',
             'screenshot' => UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf'),
         ], ['Accept' => 'application/json'])
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['level', 'melee', 'magic', 'show_price', 'screenshot']);
+            ->assertJsonValidationErrors(['level', 'melee', 'magic', 'show_price', 'listing_hidden', 'screenshot']);
 
         $this->post('/api/v1/rucoy/accounts', [
             'description' => 'Lv 618 Melee',
@@ -100,6 +101,25 @@ class AccountListingTest extends TestCase
             ->assertJsonValidationErrors(['description']);
 
         $this->assertSame(0, RucoyAccount::count());
+    }
+
+    public function test_listing_hidden_is_saved_on_the_account_and_survives_a_reload(): void
+    {
+        $id = $this->postJson('/api/v1/rucoy/accounts', [
+            'description' => 'Lv 618 Melee',
+            'email'       => 'acc@example.com',
+        ])->assertCreated()->assertJsonPath('listing_hidden', false)->json('id');
+
+        // Multipart, as the Listing Kit sends it
+        $this->post("/api/v1/rucoy/accounts/{$id}", ['_method' => 'PUT', 'listing_hidden' => '1'], ['Accept' => 'application/json'])
+            ->assertOk()->assertJsonPath('listing_hidden', true);
+
+        // A fresh fetch (browser reload) still sees it hidden
+        $this->getJson('/api/v1/rucoy/accounts')->assertOk()->assertJsonPath('0.listing_hidden', true);
+
+        $this->post("/api/v1/rucoy/accounts/{$id}", ['_method' => 'PUT', 'listing_hidden' => '0'], ['Accept' => 'application/json'])
+            ->assertOk()->assertJsonPath('listing_hidden', false);
+        $this->assertFalse(RucoyAccount::findOrFail($id)->listing_hidden);
     }
 
     public function test_owner_name_marks_a_friends_account_and_blank_clears_it(): void

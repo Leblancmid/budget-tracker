@@ -391,6 +391,8 @@ export interface RucoyAccount {
   screenshot: string | null
   /** Print the price on the listing image */
   show_price: boolean
+  /** Leave it out of the Listing Kit image, caption and website listings */
+  listing_hidden: boolean
   /** When it went up for sale (days-to-sell runs from here to archived_at) */
   listed_at: string | null
   archived_at: string | null

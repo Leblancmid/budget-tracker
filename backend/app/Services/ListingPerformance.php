@@ -57,8 +57,8 @@ class ListingPerformance
             }
         }
 
-        // What's on the website: unsold accounts with a screenshot (same rule as the publisher)
-        $listings = RucoyAccount::active()->whereNotNull('screenshot')->get()->map(function (RucoyAccount $a) use ($today, $usual, $views, $asked) {
+        // What's on the website: unsold, not hidden, with a screenshot (same rule as the publisher)
+        $listings = RucoyAccount::active()->where('listing_hidden', false)->whereNotNull('screenshot')->get()->map(function (RucoyAccount $a) use ($today, $usual, $views, $asked) {
             $id       = 'acc-' . $a->id;
             $since    = $a->listed_at ?? $a->created_at;
             // Calendar days in Manila (listed yesterday = 1 day)

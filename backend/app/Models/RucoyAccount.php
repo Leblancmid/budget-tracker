@@ -28,29 +28,30 @@ class RucoyAccount extends Model
     protected $fillable = [
         'description', 'email', 'owner_name', 'avatar', 'price', 'cost', 'payment_status', 'payment_date',
         'deal_type', 'price_cash', 'cost_cash', 'cash_currency',
-        'level', 'melee', 'distance', 'magic', 'defense', 'accessories', 'screenshot', 'show_price', 'listed_at',
+        'level', 'melee', 'distance', 'magic', 'defense', 'accessories', 'screenshot', 'show_price', 'listing_hidden', 'listed_at',
     ];
 
-    protected $attributes = ['deal_type' => 'gold'];
+    protected $attributes = ['deal_type' => 'gold', 'listing_hidden' => false];
 
     protected $appends = ['profit'];
 
     protected function casts(): array
     {
         return [
-            'price'       => 'float',
-            'cost'        => 'float',
-            'level'       => 'integer',
-            'melee'       => 'integer',
-            'distance'    => 'integer',
-            'magic'       => 'integer',
-            'defense'     => 'integer',
-            'accessories' => 'array',
-            'show_price'  => 'boolean',
-            'price_cash'  => 'float',
-            'cost_cash'   => 'float',
-            'listed_at'   => 'datetime',
-            'archived_at' => 'datetime',
+            'price'          => 'float',
+            'cost'           => 'float',
+            'level'          => 'integer',
+            'melee'          => 'integer',
+            'distance'       => 'integer',
+            'magic'          => 'integer',
+            'defense'        => 'integer',
+            'accessories'    => 'array',
+            'show_price'     => 'boolean',
+            'listing_hidden' => 'boolean',
+            'price_cash'     => 'float',
+            'cost_cash'      => 'float',
+            'listed_at'      => 'datetime',
+            'archived_at'    => 'datetime',
         ];
     }
 
